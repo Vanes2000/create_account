@@ -1,6 +1,6 @@
-package crm.account;
+package crm.account.dto;
 
-public record Account(
+public record AccountDto(
 		String username,
 		String name,
 		String fio,

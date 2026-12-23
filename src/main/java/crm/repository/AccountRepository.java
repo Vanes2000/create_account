@@ -1,7 +1,7 @@
 package crm.repository;
 
 
-import crm.account.Account;
+import crm.account.dto.AccountDto;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,6 +20,10 @@ public class AccountRepository {
 	private final JdbcTemplate jdbcTemplate;
 	private SimpleJdbcInsert simpleJdbcInsert;
 
+	private final String GET_ROOT = "SELECT id FROM sys_account WHERE del = 0 AND permission_id = 4 AND username = ?";
+
+	private final String GET_RETAIL_DIRECTOR = "SELECT id FROM sys_account WHERE del = 0 AND permission_id = 3 AND JSON_CONTAINS(direction_json, '2') AND username = ?";
+
 	@PostConstruct
 	void init() {
 		simpleJdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
@@ -27,7 +31,7 @@ public class AccountRepository {
 				.usingGeneratedKeyColumns("id");
 	}
 
-	public long insertAccount(Account a) {
+	public long insertAccount(AccountDto a) {
 		Map<String, Object> p = new HashMap<>();
 		p.put("username", a.username());
 		p.put("name", a.name());
@@ -73,5 +77,30 @@ public class AccountRepository {
 			batch.add(new Object[]{accountId, dirId});
 		}
 		jdbcTemplate.batchUpdate(sql, batch);
+	}
+
+	private Long findIdByQuery(String sql, String userName){
+		Long id = jdbcTemplate.query(sql, (rs, rowNum) -> rs.getObject("id", Long.class),
+						userName
+				)
+				.stream()
+				.findFirst()
+				.orElse(null);
+
+		return id;
+	}
+
+	public Long getRoot(String userName){
+
+		Long id = findIdByQuery(GET_ROOT, userName);
+
+		return id;
+	}
+
+	public Long getRetailDirector(String userName){
+
+		Long id = findIdByQuery(GET_RETAIL_DIRECTOR, userName);
+
+		return id;
 	}
 }
